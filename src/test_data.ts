@@ -16,7 +16,7 @@
 
 import {RepoResolver} from "./repo/resolver";
 import {TedisPool} from "tedis";
-import {DefaultGeoIPReaders, GeoIpReaders} from "./shared/geoip";
+import {geoIpFromHeaders, GeoIpInfo} from "./shared/geoip";
 import {aff} from "./shared/utils";
 import {afterAll, beforeAll, beforeEach, test} from '@jest/globals';
 import path from "path";
@@ -30,7 +30,7 @@ new aff();
 
 let tedisPool: TedisPool;
 let resolver: RepoResolver;
-let geoipReaders: GeoIpReaders;
+let geoIp: GeoIpInfo;
 let defaultBaseUrl: string;
 
 beforeEach(async () => {
@@ -44,7 +44,20 @@ beforeEach(async () => {
 
 beforeAll(async () => {
     defaultBaseUrl = "https://cloud-init.pardini.net/";
-    geoipReaders = await (new DefaultGeoIPReaders()).prepareReaders();
+    // The X-geoip2-* headers our upstream nginx sends; the real thing, for a KPN/NL client.
+    geoIp = geoIpFromHeaders({
+        "x-geoip2-asn": "1136",
+        "x-geoip2-city": "Borne",
+        "x-geoip2-city-country-code": "NL",
+        "x-geoip2-city-country-name": "The Netherlands",
+        "x-geoip2-latitude": "52.30570",
+        "x-geoip2-longitude": "6.76620",
+        "x-geoip2-org": "KPN B.V.",
+        "x-geoip2-postal-code": "7623",
+        "x-geoip2-region-code": "OV",
+        "x-geoip2-region-name": "Overijssel",
+        "x-geoip2-time-zone": "Europe/Amsterdam"
+    });
 
     /*
         tedisPool = new TedisPool();
@@ -59,7 +72,7 @@ afterAll(async () => {
 });
 
 async function prepareFakeContextFromData(json: any): Promise<RenderingContext> {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, resolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, resolver);
     context.paramsQS = new Map<string, string>(Object.entries(json.paramsQS));
     context.paramKV = new Map<string, string>(Object.entries(json.paramsKV));
     context.clientIP = json.clientIP;

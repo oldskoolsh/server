@@ -18,7 +18,7 @@ import {RepoResolver} from "./repo/resolver";
 import {RenderingContext} from "./repo/context";
 import YAML from 'yaml';
 import {TedisPool} from "tedis";
-import {DefaultGeoIPReaders, GeoIpReaders} from "./shared/geoip";
+import {geoIpFromHeaders, GeoIpInfo} from "./shared/geoip";
 import {CloudInitExpanderMerger} from "./expander_merger/expandermerger";
 import {BashScriptAsset} from "./assets/bash";
 import {aff} from "./shared/utils";
@@ -33,7 +33,7 @@ new aff(); // crazy util.
 
 let tedisPool: TedisPool;
 let defaultResolver: RepoResolver;
-let geoipReaders: GeoIpReaders;
+let geoIp: GeoIpInfo;
 let defaultBaseUrl: string;
 let defaultClientIP: string;
 const initialRecipes: string[] = ['k8s', 'conditions'];
@@ -52,7 +52,20 @@ beforeAll(async () => {
     defaultBaseUrl = "https://cloud-init.pardini.net/";
 
     tedisPool = new TedisPool();
-    geoipReaders = await (new DefaultGeoIPReaders()).prepareReaders();
+    // The X-geoip2-* headers our upstream nginx sends; the real thing, for a KPN/NL client.
+    geoIp = geoIpFromHeaders({
+        "x-geoip2-asn": "1136",
+        "x-geoip2-city": "Borne",
+        "x-geoip2-city-country-code": "NL",
+        "x-geoip2-city-country-name": "The Netherlands",
+        "x-geoip2-latitude": "52.30570",
+        "x-geoip2-longitude": "6.76620",
+        "x-geoip2-org": "KPN B.V.",
+        "x-geoip2-postal-code": "7623",
+        "x-geoip2-region-code": "OV",
+        "x-geoip2-region-name": "Overijssel",
+        "x-geoip2-time-zone": "Europe/Amsterdam"
+    });
 
     defaultResolver = new RepoResolver("/Users/pardini/Documents/Projects/github/oldskool", "oldskool-rpardini");
     await defaultResolver.rootResolve();
@@ -64,7 +77,7 @@ afterAll(async () => {
 
 
 test('default no-param bash', async () => {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, defaultResolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, defaultResolver);
     context.clientIP = defaultClientIP;
 
     // factory render
@@ -84,7 +97,7 @@ test('default no-param bash', async () => {
 
 /*
 test('default no-param js asset', async () => {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, defaultResolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, defaultResolver);
     context.clientIP = defaultClientIP;
 
     let rendered = (await (new JSScriptAsset(context, defaultResolver, "js/showoff.mjs")).renderFromFile()).body;
@@ -100,7 +113,7 @@ test('default no-param js asset', async () => {
 });*/
 
 test('default no-param expand and merge', async () => {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, defaultResolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, defaultResolver);
     context.clientIP = defaultClientIP;
 
     // initial expansion.
@@ -113,7 +126,7 @@ test('default no-param expand and merge', async () => {
 
 
 test('default no-param processor', async () => {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, defaultResolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, defaultResolver);
     context.clientIP = defaultClientIP;
 
     // full expansion
@@ -131,7 +144,7 @@ test('default no-param processor', async () => {
 });
 
 test('default no-param launchers', async () => {
-    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoipReaders, defaultResolver);
+    let context = new RenderingContext(defaultBaseUrl, tedisPool, geoIp, defaultResolver);
     context.clientIP = defaultClientIP;
 
     let body = (await (new LaunchersAsset(context, defaultResolver, "oldskool-bundle")).renderFromFile()).body;

@@ -4,9 +4,6 @@ on:
   push:
     branches: [ "main" ]
 
-env:
-  GEOIP_UPDATER_VERSION: "1.8.0"
-
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -14,28 +11,6 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v2
-
-      - name: Cache MaxMind stuff # dont hammer them with my key
-        uses: actions/cache@v2
-        with:
-          path: ./geoip
-          key: ${{ runner.os }}-geoip2
-
-      # Grab MaxMind's GeoIP databases by using a nifty utility.
-      - name: Grab MaxMind's GeoIP databases
-        run: |
-          mkdir -p geoip
-          cd geoip
-          echo "Grabbing GeoIP databases..."
-          if [[ ! -f geoip-updater_${GEOIP_UPDATER_VERSION}_linux_amd64.tar.gz ]]; then
-            echo "geoip-updater not found, downloading..."
-            wget --no-verbose "https://github.com/crazy-max/geoip-updater/releases/download/v${GEOIP_UPDATER_VERSION}/geoip-updater_${GEOIP_UPDATER_VERSION}_linux_amd64.tar.gz"
-            tar xzf geoip-updater_${GEOIP_UPDATER_VERSION}_linux_amd64.tar.gz
-          else
-            echo "Downloader already there, cache hit?" 
-          fi
-          echo "Grabbing GeoIP databases..."
-          ./geoip-updater --edition-ids=GeoLite2-City,GeoLite2-ASN --license-key=${{ secrets.MAXMIND_LICENSE_KEY }} --download-path=./mmdb
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v1

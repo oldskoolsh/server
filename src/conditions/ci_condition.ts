@@ -184,14 +184,12 @@ export class NormalizedCloudCondition extends SimpleValueOperatorCondition imple
 
 export class GeoIpCountryCondition extends SimpleValueOperatorCondition implements ICondition {
     protected async getActualValue(): Promise<string> {
-        let city = await this.context.resolveCityGeoIP();
-        return (city.country != undefined ? city.country.isoCode || "unknown" : "unknown").toLowerCase();
+        return this.context.getGeoIpCountry();
     }
 }
 
 export class GeoIpContinentCondition extends SimpleValueOperatorCondition implements ICondition {
     protected async getActualValue(): Promise<string> {
-        let city = await this.context.resolveCityGeoIP();
-        return (city.continent != undefined ? city.continent.code || "unknown" : "unknown").toLowerCase();
+        return this.context.getGeoIpContinent();
     }
 }

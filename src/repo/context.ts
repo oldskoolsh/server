@@ -18,8 +18,7 @@ import {TedisPool} from "tedis";
 import {RepoResolver} from "./resolver";
 import parser, {UAParser} from "ua-parser-js";
 import {BaseOS, IOS, IOSRelease} from "../conditions/os";
-import {Asn, City} from '@maxmind/geoip2-node';
-import {GeoIpReaders} from "../shared/geoip";
+import {GeoIpInfo} from "../shared/geoip";
 import {BaseArch, IArch} from "../conditions/arch";
 import {BaseCloud, ICloud} from "../conditions/cloud";
 
@@ -43,21 +42,20 @@ export class RenderingContext {
     public userAgentStr: string | undefined;
     public clientIP!: string;
     public initialRecipes?: string[];
-    private readonly geoipReaders: GeoIpReaders;
+    // geoip as told to us by the upstream reverse proxy; no local databases involved.
+    public readonly geoIp: GeoIpInfo;
     private _os!: IOS;
     private _release!: IOSRelease;
     private _ua!: UAParser.IResult;
     private _arch!: IArch;
-    private _asn!: Asn;
-    private _city!: City;
     private _cloud!: ICloud;
     private _expandedMergedResults?: ExpandMergeResults;
     private _requestMetaCI?: any;
 
-    constructor(baseUrl: string, tedisPool: TedisPool, geoipReaders: GeoIpReaders, resolver: RepoResolver) {
+    constructor(baseUrl: string, tedisPool: TedisPool, geoIp: GeoIpInfo, resolver: RepoResolver) {
         this.baseUrl = baseUrl;
         this.tedisPool = tedisPool;
-        this.geoipReaders = geoipReaders;
+        this.geoIp = geoIp;
         this.resolver = resolver;
     }
 
@@ -101,26 +99,18 @@ export class RenderingContext {
         }
     }
 
-    public async resolveASNGeoIP(): Promise<Asn> {
-        if (this._asn) return this._asn;
-        try {
-            this._asn = this.geoipReaders.asn.asn(this.clientIP);
-            return this._asn;
-        } catch (ex: any) {
-            console.error("Error during GeoIP ASN lookup for address '" + this.clientIP + "': " + ex.message);
-            return {} as Asn;
-        }
+    // The geoip accessors below all answer "unknown" when the proxy told us nothing,
+    // which is what recipes and conditions expected from the old database lookups.
+    public getGeoIpAsOrg(): string {
+        return this.geoIp.org || "unknown";
     }
 
-    public async resolveCityGeoIP(): Promise<City> {
-        if (this._city) return this._city;
-        try {
-            this._city = this.geoipReaders.city.city(this.clientIP);
-            return this._city;
-        } catch (ex: any) {
-            console.error("Error during GeoIP City lookup for address '" + this.clientIP + "': " + ex.message);
-            return {} as City;
-        }
+    public getGeoIpCountry(): string {
+        return (this.geoIp.countryCode || "unknown").toLowerCase();
+    }
+
+    public getGeoIpContinent(): string {
+        return (this.geoIp.continentCode || "unknown").toLowerCase();
     }
 
     public async getAllVariables(): Promise<Map<string, string>> {
@@ -141,11 +131,10 @@ export class RenderingContext {
         // the actual IP that hit this server.
         map.set("outbound_ip", this.clientIP);
 
-        // geoIP, super-expensive...
-        map.set("geoip_as_org", (await this.resolveASNGeoIP()).autonomousSystemOrganization || "unknown")
-        let city = await this.resolveCityGeoIP();
-        map.set("geoip_country", (city.country ? city.country.isoCode || "unknown" : "unknown").toLowerCase())
-        map.set("geoip_continent", (city.continent ? city.continent.code || "unknown" : "unknown").toLowerCase())
+        // geoIP, as handed to us by the upstream proxy in X-geoip2-* headers.
+        map.set("geoip_as_org", this.getGeoIpAsOrg())
+        map.set("geoip_country", this.getGeoIpCountry())
+        map.set("geoip_continent", this.getGeoIpContinent())
 
         // stuff from the gather stage.
         map.set("cpu_raw", this.getSomeParam(["cpu", "osg_cpu_info"]) || "unknown");

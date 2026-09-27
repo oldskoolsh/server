@@ -27,9 +27,6 @@ RUN npm run schema
 # Now the final image
 FROM node:16
 
-WORKDIR /geoip
-COPY geoip/mmdb/* /geoip/
-
 WORKDIR /app
 COPY --from=build /source/dist /app/dist
 COPY --from=build /source/recipe.schema.json /app/recipe.schema.json
@@ -40,14 +37,10 @@ COPY --from=build /usr/bin/tini /tini
 ENV PORT=3000
 ENV REDIS_HOST=192.168.66.67
 ENV REDIS_PORT=6379
-ENV GEOIP2_CITY_MMDB=/geoip/GeoLite2-City.mmdb
-ENV GEOIP2_ASN_MMDB=/geoip/GeoLite2-ASN.mmdb
 ENV ROOT_BASEPATH=/repos
 ENV ROOT_DIR=rpardini
 
 # Volumes used, if user wants to override.
-VOLUME /geoip
-
 VOLUME /repos
 
 WORKDIR /app

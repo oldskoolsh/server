@@ -18,7 +18,8 @@ import {OldSkoolBase} from "./base";
 import {Express} from "express";
 import {RepoResolver} from "../repo/resolver";
 import {RenderingContext} from "../repo/context";
-import {ALLOWED_COMMITISH, ALLOWED_OWNER, ALLOWED_REPO} from "./security";
+import {ALLOWED_COMMITISH, ALLOWED_OWNER, ALLOWED_REPO, isTrustedProxy} from "./security";
+import {geoIpFromHeaders, GeoIpInfo, UNKNOWN_GEOIP} from "../shared/geoip";
 
 const debug = false;
 const logClientData = false;
@@ -51,7 +52,12 @@ export abstract class OldSkoolMiddleware extends OldSkoolBase {
 
                 //console.dir(req.headers);
 
-                req.oldSkoolContext = new RenderingContext(baseUrl, this.tedisPool, this.geoipReaders, resolver);
+                // The X-geoip2-* headers are only meaningful if our own proxy put them there.
+                const geoIp: GeoIpInfo = isTrustedProxy(req.socket.remoteAddress)
+                    ? geoIpFromHeaders(req.headers)
+                    : UNKNOWN_GEOIP;
+
+                req.oldSkoolContext = new RenderingContext(baseUrl, this.tedisPool, geoIp, resolver);
                 req.oldSkoolContext.userAgentStr = req.headers['user-agent'];
                 req.oldSkoolContext.clientIP = req.ip;
                 req.oldSkoolContext.paramsQS = this.readParamsQS(req);

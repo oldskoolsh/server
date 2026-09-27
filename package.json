@@ -25,7 +25,6 @@
   },
   "dependencies": {
     "@iarna/toml": "^2",
-    "@maxmind/geoip2-node": "^2",
     "cookie-parser": "^1",
     "deepmerge": "^4",
     "express": "^4",

@@ -17,7 +17,6 @@
 import {TedisPool} from "tedis";
 import logger from './shared/Logger';
 import {OldSkoolServer} from "./express/paths";
-import {DefaultGeoIPReaders, GeoIpReaders} from "./shared/geoip";
 import {aff} from "./shared/utils";
 
 new aff();
@@ -34,11 +33,10 @@ async function index() {
     let oneTedis = await tedisPool.getTedis();
     tedisPool.putTedis(oneTedis);
 
-    // prepare the GeoIP database, which sits in ~/Downloads, or env env.GEOIP2_ASN_MMDB and env.GEOIP2_CITY_MMDB
-    let geoIpReaders: GeoIpReaders = await (new DefaultGeoIPReaders()).prepareReaders();
+    // GeoIP needs no preparation: it arrives per-request, in X-geoip2-* headers from the proxy.
 
     // Start the Express stuff.
-    await new OldSkoolServer(tedisPool, geoIpReaders).createAndListen();
+    await new OldSkoolServer(tedisPool).createAndListen();
 }
 
 index().then(value => {

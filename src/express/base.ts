@@ -23,7 +23,6 @@ import bodyParser from "body-parser";
 import hljs from 'highlight.js';
 import StatusCodes from "http-status-codes";
 import {RenderingContext} from "../repo/context";
-import {GeoIpReaders} from "../shared/geoip";
 import {Query} from "express-serve-static-core";
 import {MimeTextFragment} from "../shared/mime";
 import promBundle from "express-prom-bundle";
@@ -40,13 +39,11 @@ const {INTERNAL_SERVER_ERROR, OK} = StatusCodes;
 
 export abstract class OldSkoolBase {
     protected readonly tedisPool: TedisPool;
-    protected readonly geoipReaders: GeoIpReaders;
     protected readonly app: Express;
 
-    constructor(tedisPool: TedisPool, geoIpReaders: GeoIpReaders) {
+    constructor(tedisPool: TedisPool) {
         this.tedisPool = tedisPool;
         this.app = express();
-        this.geoipReaders = geoIpReaders;
     }
 
     handle(paths: string[], handler: (context: RenderingContext, res: Response, req: Request) => Promise<MimeTextFragment>) {

@@ -15,7 +15,7 @@
  */
 
 import {describe, expect, test} from '@jest/globals';
-import {isAllowedIp, isAllowedPath} from "./express/security";
+import {isAllowedIp, isAllowedPath, isTrustedProxy} from "./express/security";
 
 describe("source IP allowlist", () => {
     test.each([
@@ -85,5 +85,22 @@ describe("path allowlist", () => {
 
     test("allows the percent-encoded form of the allowed triple", () => {
         expect(isAllowedPath("/rpardini/oldskool%2Drpardini/master")).toBe(true);
+    });
+});
+
+describe("trusted proxy", () => {
+    // The LAN proxy, and the tailnet the k8s ingress reaches us over.
+    test.each(["192.168.66.1", "192.168.66.254", "::ffff:192.168.66.10", "100.64.28.69"])("trusts %s", (ip) => {
+        expect(isTrustedProxy(ip)).toBe(true);
+    });
+
+    // Being allowed to ask is not the same as being believed about X-Forwarded-For / X-geoip2-*.
+    test.each(["127.0.0.1", "::1", "192.168.67.1", "10.0.0.1", "8.8.8.8", "nonsense", ""])
+    ("does not trust %s", (ip) => {
+        expect(isTrustedProxy(ip)).toBe(false);
+    });
+
+    test("does not trust a missing IP", () => {
+        expect(isTrustedProxy(undefined)).toBe(false);
     });
 });

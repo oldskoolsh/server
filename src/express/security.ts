@@ -74,8 +74,9 @@ function parseCIDRs(cidrs: string[]): ParsedCIDR[] {
 
 // Parsed once, at startup.
 const allowedCIDRs: ParsedCIDR[] = parseCIDRs(LOCAL_CIDRS.concat(APPROVED_EXTERNAL_CIDRS));
+const trustedProxyCIDRs: ParsedCIDR[] = parseCIDRs(TRUSTED_PROXIES);
 
-export function isAllowedIp(ip: string | undefined): boolean {
+function matchesAnyCIDR(ip: string | undefined, cidrs: ParsedCIDR[]): boolean {
     if (!ip) return false;
     let addr: ipaddr.IPv4 | ipaddr.IPv6;
     try {
@@ -84,12 +85,22 @@ export function isAllowedIp(ip: string | undefined): boolean {
     } catch (e) {
         return false;
     }
-    return allowedCIDRs.some(([range, bits]) => {
+    return cidrs.some(([range, bits]) => {
         if (range.kind() !== addr.kind()) return false; // ipaddr throws when kinds differ
         return (addr.kind() === "ipv4")
             ? (addr as ipaddr.IPv4).match(range as ipaddr.IPv4, bits)
             : (addr as ipaddr.IPv6).match(range as ipaddr.IPv6, bits);
     });
+}
+
+export function isAllowedIp(ip: string | undefined): boolean {
+    return matchesAnyCIDR(ip, allowedCIDRs);
+}
+
+// Is this the actual socket peer one of our own proxies? Only then do we believe the
+// headers it adds (X-Forwarded-For, X-geoip2-*); anyone can make those up.
+export function isTrustedProxy(ip: string | undefined): boolean {
+    return matchesAnyCIDR(ip, trustedProxyCIDRs);
 }
 
 export function isAllowedPath(pathname: string): boolean {
