@@ -18,15 +18,20 @@ import {OldSkoolBase} from "./base";
 import {Express} from "express";
 import {RepoResolver} from "../repo/resolver";
 import {RenderingContext} from "../repo/context";
+import {ALLOWED_COMMITISH, ALLOWED_OWNER, ALLOWED_REPO} from "./security";
 
 const debug = false;
 const logClientData = false;
 
+// The params are literals, not wildcards: these routes match the one repo we serve and
+// nothing else, so no bot path can ever reach a handler. See also securityGate in security.ts.
+const ORC = `/:owner(${ALLOWED_OWNER})/:repo(${ALLOWED_REPO})/:commitish(${ALLOWED_COMMITISH})`;
+
 export abstract class OldSkoolMiddleware extends OldSkoolBase {
-    protected uriOwnerRepoCommitish: string = "/:owner/:repo/:commitish";
-    protected uriOwnerRepoCommitishRecipes: string = "/:owner/:repo/:commitish/:recipes";
-    protected uriNoCloudWithParams: string = "/:owner/:repo/:commitish/:recipes/params/:defaults/dsnocloud";
-    protected uriNoCloudWithoutParams: string = "/:owner/:repo/:commitish/:recipes/dsnocloud";
+    protected uriOwnerRepoCommitish: string = ORC;
+    protected uriOwnerRepoCommitishRecipes: string = `${ORC}/:recipes`;
+    protected uriNoCloudWithParams: string = `${ORC}/:recipes/params/:defaults/dsnocloud`;
+    protected uriNoCloudWithoutParams: string = `${ORC}/:recipes/dsnocloud`;
 
     addEntranceMiddleware(app: Express) {
 

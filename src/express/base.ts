@@ -27,6 +27,7 @@ import {GeoIpReaders} from "../shared/geoip";
 import {Query} from "express-serve-static-core";
 import {MimeTextFragment} from "../shared/mime";
 import promBundle from "express-prom-bundle";
+import {bogNotFound, securityGate, TRUSTED_PROXIES} from "./security";
 
 // Hack into Express to be able to catch exceptions thrown from async handlers.
 // Yes, a "require" here is the only way to make this work.
@@ -35,7 +36,7 @@ import linkifyUrls from "linkify-urls";
 const express = require('express');
 
 require('express-async-errors');
-const {BAD_REQUEST, OK} = StatusCodes;
+const {INTERNAL_SERVER_ERROR, OK} = StatusCodes;
 
 export abstract class OldSkoolBase {
     protected readonly tedisPool: TedisPool;
@@ -81,19 +82,29 @@ export abstract class OldSkoolBase {
         // use strong etags... beware NGINX, which will downgrade to weak during gzip.
         this.app.set('etag', 'strong');
 
+        // don't advertise what we are; bogged requests get no headers of ours at all.
+        this.app.disable('x-powered-by');
+
         //this.app.set('etag', function (body: any, encoding: any) {
         //    return null;
         //})
 
         // handle reverse proxy (X-Forwarded-For etc)
-        //this.app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal', '::ffff:100.118.142.72']); // '::ffff:100.118.142.72' IPv6 tailnet
-        this.app.set('trust proxy', true);
-
-        this.app.use(bodyParser.urlencoded({extended: true}));
+        // Only our own proxy may set X-Forwarded-For. From anywhere else req.ip is the socket
+        // address, so the source-IP allowlist in security.ts can't be spoofed with a header.
+        this.app.set('trust proxy', TRUSTED_PROXIES);
 
         // Show routes called in console during development
         // @ts-ignore // @TODO: what happened?
         this.app.use(morgan('combined'));
+
+        // The gate: wrong source IP or wrong owner/repo/commitish gets bogged right here,
+        // before body parsing, metrics or any filesystem work happens. It also makes
+        // promBundle's /metrics and /schema allowlist-only, and keeps bot paths out of the
+        // prometheus "path" label.
+        this.app.use(securityGate);
+
+        this.app.use(bodyParser.urlencoded({extended: true}));
 
         // "Security headers"
         // import helmet from 'helmet';
@@ -112,20 +123,20 @@ export abstract class OldSkoolBase {
             }
         }));
 
-        // Print API errors
-        this.app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-            logger.err(err, true);
-
-            res.status(BAD_REQUEST).json({
-                error: err.message,
-            });
-
-            next();
-        });
-
         this.addEntranceMiddleware(this.app);
         this.addPathHandlers(this.app);
         this.addExitMiddleware(this.app);
+
+        // Nothing served this path: bog it, bare 404, no info.
+        this.app.use(bogNotFound);
+
+        // Print API errors. Must come last, or Express never dispatches route errors to it.
+        // The details go to our log; the client gets an empty 500.
+        this.app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+            logger.err(err, true);
+            if (res.headersSent || res.writableEnded) return;
+            res.status(INTERNAL_SERVER_ERROR).end();
+        });
 
         return this.app;
     }

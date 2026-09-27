@@ -35,6 +35,7 @@
     "helmet": "^4",
     "highlight.js": "^10",
     "http-status-codes": "^2",
+    "ipaddr.js": "^1.9",
     "jet-logger": "^1",
     "linkify-urls": "^3",
     "morgan": "^1.7",
