@@ -51,7 +51,7 @@ export const APPROVED_EXTERNAL_CIDRS: string[] = [
     "152.70.55.43/32", // Obsidian
     "158.101.207.63/32", // Steel
 
-    "2804:7f0:6982:f00b:c857:34ff:fee5:6d39/128", // Maresias TEMP @TODO changes
+    "2804:7f0:6982::/48", // Maresias TEMP @TODO changes
 ];
 
 export const BOG_DELAY_MS = 30_000;   // how long a bogged client is held before the bare 404
