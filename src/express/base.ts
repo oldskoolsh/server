@@ -26,7 +26,7 @@ import {RenderingContext} from "../repo/context";
 import {Query} from "express-serve-static-core";
 import {MimeTextFragment} from "../shared/mime";
 import promBundle from "express-prom-bundle";
-import {bogNotFound, securityGate, TRUSTED_PROXIES} from "./security";
+import {notFound, securityGate, TRUSTED_PROXIES} from "./security";
 
 // Hack into Express to be able to catch exceptions thrown from async handlers.
 // Yes, a "require" here is the only way to make this work.
@@ -124,8 +124,8 @@ export abstract class OldSkoolBase {
         this.addPathHandlers(this.app);
         this.addExitMiddleware(this.app);
 
-        // Nothing served this path: bog it, bare 404, no info.
-        this.app.use(bogNotFound);
+        // Nothing served this path: immediate bare 404, no info.
+        this.app.use(notFound);
 
         // Print API errors. Must come last, or Express never dispatches route errors to it.
         // The details go to our log; the client gets an empty 500.

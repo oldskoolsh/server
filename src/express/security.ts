@@ -172,8 +172,12 @@ export function securityGate(req: Request, res: Response, next: NextFunction): v
 }
 
 // Terminal handler: an allowed client asking for a path no route serves.
-export function bogNotFound(req: Request, res: Response): void {
+// Answered at once, never bogged: past the gate these are our own machines, and they
+// legitimately probe for optional files (cloud-init NoCloud asks for "network-config",
+// and retries a slow answer over and over, stalling the boot by minutes).
+export function notFound(req: Request, res: Response): void {
     // handle() calls next() after writing, so successfully served requests land here too.
     if (res.headersSent || res.writableEnded) return;
-    bog(req, res, "no such path");
+    logger.info(`Not found: ip=${req.ip} ${req.method} ${req.originalUrl} ua=${req.headers["user-agent"] ?? "-"}`);
+    answerBare404(res);
 }
