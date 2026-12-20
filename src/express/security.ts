@@ -53,6 +53,7 @@ export const APPROVED_EXTERNAL_CIDRS: string[] = [
 
     "2804:7f0:6982::/48", // Maresias TEMP @TODO changes
     "2603:c022:c00c:9900:0:46e0:d96b:61ef/128", // Obsidian via ipv6
+    "2603:c022:c001:7800:0:a85c:8bfb:707/128", // Steel via ipv6
 ];
 
 export const BOG_DELAY_MS = 30_000;   // how long a bogged client is held before the bare 404
