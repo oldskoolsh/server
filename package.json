@@ -4,8 +4,8 @@
   "license": "Apache-2.0",
   "version": "0.0.0",
   "engines": {
-    "node": ">= 16",
-    "npm": ">= 8"
+    "node": ">= 26",
+    "npm": ">= 11"
   },
   "scripts": {
     "test": "npx jest",
@@ -13,6 +13,7 @@
     "build": "tsc --build tsconfig.prod.json",
     "start": "node ./dist --env=production",
     "copyright": "copyright-header --fix --templateId apache --copyrightHolder \"Ricardo Pardini\" --include \"src,@types\" ",
+    "prestart:dev": "npm run build",
     "start:dev": "nodemon",
     "start:fastdev": "node ./dist --env=development"
   },

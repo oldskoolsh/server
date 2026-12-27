@@ -1,4 +1,4 @@
-FROM node:16 as build
+FROM node:26 as build
 
 # Add tini via apt
 ENV DEBIAN_FRONTEND=noninteractive
@@ -25,7 +25,7 @@ RUN npm run build
 RUN npm run schema
 
 # Now the final image
-FROM node:16
+FROM node:26
 
 WORKDIR /app
 COPY --from=build /source/dist /app/dist
